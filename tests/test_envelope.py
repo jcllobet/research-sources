@@ -9,6 +9,18 @@ def test_item_fills_missing_keys_with_none():
     assert it["id"] == "1" and it["title"] is None and it["raw"] is None
 
 
+@pytest.mark.parametrize("raw,expected", [
+    ({"text": "excerpt", "text_truncated": True}, {"text_truncated": True}),
+    ({"transcript": {"status": "partial", "source": "local-qwen-asr", "words": 5, "truncated": True}},
+     {"transcript": {"status": "partial", "source": "local-qwen-asr", "truncated": True}}),
+    ({"transcript": {"status": "original_caption_unavailable"}}, {"transcript": {"status": "original_caption_unavailable"}}),
+])
+def test_compact_item_keeps_provenance_without_changing_full_item(raw, expected):
+    item = env.item(text="excerpt", raw=raw)
+    assert env.compact_item(item) == {**{k: v for k, v in item.items() if k != "raw"}, **expected}
+    assert item["raw"] == raw
+
+
 def test_item_rejects_unknown_key():
     with pytest.raises(ValueError):
         env.item(bogus=1)

@@ -69,6 +69,16 @@ def test_exit_codes(capsys, argv, code):
     assert envelope["ok"] is (code in (0, 66))
 
 
+@pytest.mark.parametrize("argv", [["fake", "ok", "café\u2028line"], ["fake", "empty"], ["fake", "fail"],
+                                 ["fake", "config"], ["fake", "ok"], ["fake", "crash"]])
+def test_compact_only_changes_item_projection(capsys, argv):
+    full_code, full = _main(capsys, argv)
+    code, compact = _main(capsys, ["--compact", *argv])
+    for item in full["items"]:
+        item.pop("raw")
+    assert (code, compact) == (full_code, full)
+
+
 def test_partial_items_survive_failure(capsys):
     _, envelope = _main(capsys, ["fake", "fail"])
     assert envelope["items"][0]["id"] == "partial"

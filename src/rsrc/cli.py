@@ -44,6 +44,7 @@ class Parser(argparse.ArgumentParser):
 def build_parser() -> Parser:
     parser = Parser(prog="rsrc", description="Read-only research sources. Prints one JSON envelope.")
     parser.add_argument("--version", action="version", version=f"rsrc {update.installed()}")
+    parser.add_argument("--compact", action="store_true", help="omit raw source records; keep citations, status and diagnostics")
     channels = parser.add_subparsers(dest="channel", metavar="CHANNEL", required=True)
     for module in CHANNELS:
         module.register(channels)
@@ -77,8 +78,9 @@ def main(argv=None, ctx: Context | None = None) -> int:
     try:
         args = build_parser().parse_args(argv)
     except UsageError as e:
-        channel = _word(argv, 0)
-        action = FIXED_ACTIONS[channel] if channel in FIXED_ACTIONS else _word(argv, 1)
+        positionals = argv[1:] if argv[:1] == ["--compact"] else argv
+        channel = _word(positionals, 0)
+        action = FIXED_ACTIONS[channel] if channel in FIXED_ACTIONS else _word(positionals, 1)
         result = env.usage(channel, action, str(e))
     except SystemExit as e:  # --help
         return e.code
@@ -88,6 +90,8 @@ def main(argv=None, ctx: Context | None = None) -> int:
         except Exception as e:  # type only: str(e) could carry secrets
             result = env.envelope(args.channel, args.action, None, None,
                                   error=env.error("upstream_error", f"internal error: {type(e).__name__}"))
+        if args.compact:
+            result["items"] = [env.compact_item(item) for item in result["items"]]
     if note := update.note(ctx.environ, ctx.latest_release):
         result["meta"]["notes"] = [*result["meta"]["notes"], note]
     print_envelope(result)

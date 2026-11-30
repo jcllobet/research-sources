@@ -144,6 +144,9 @@ def test_all_healthy_checks_every_channel_without_any_x_or_reddit_request(rsrc, 
     assert youtube_probe == YOUTUBE_PROBE
     assert ego[:3] == ["ego-browser", "nodejs", "-e"] and "goto" not in ego[3] and "reddit.com" not in ego[3]
 
+    caps = out["meta"]["capabilities"]
+    assert caps["reddit"] == {"ego_connection": "ok", "archive_read": "not_tested", "live_search": "not_tested"}
+    assert caps["x"]["signed_in_search"] == caps["x"]["public_read"] == "not_tested"
     x = out["items"][0]
     assert x["raw"]["file_mode"] == reported_mode(0o600) and x["raw"]["env_keys"] == [] and x["raw"]["x_graphql"] == "ready"
     assert x["raw"]["live"] is None
@@ -186,6 +189,8 @@ def test_live_x_reads_one_post_and_runs_one_search(rsrc, environ):
                                                              "https://api.fxtwitter.com/2/search"]
     assert runner.argvs == []
     [item] = out["items"]
+    assert out["meta"]["capabilities"]["x"] == {"chrome_connection": "not_tested", "signed_in_search": "not_tested",
+                                              "public_read": "ok", "public_search": "ok"}
     assert item["raw"]["live"] == {"post": "20", "source": "fxtwitter", "requests": 2, "search": "ok",
                                    "search_error": None}
     assert "fxtwitter search ok" in item["text"]
@@ -227,6 +232,8 @@ def test_live_x_dead_search_with_a_usable_session_leaves_x_ok(rsrc, environ, ord
     [item] = out["items"]
     assert code == 0 and out["meta"]["sources"] == {"x": "ok"}
     assert "fxtwitter search: HTTP 404" in item["text"] and role in item["text"]
+    assert out["meta"]["capabilities"]["x"]["public_search"] == "upstream_error"
+    assert out["meta"]["capabilities"]["x"]["signed_in_search"] == "not_tested"
     assert "which this check did not try" in item["text"]
     assert item["raw"]["live"]["search"] == "upstream_error"
     assert all("api.fxtwitter.com" in url for url in transport.urls)  # nothing is sent to x.com
@@ -355,6 +362,7 @@ def test_live_reddit_loads_one_search_page_after_the_local_probe(rsrc, environ):
     [item] = out["items"]
     assert code == 0 and out["meta"]["sources"] == {"reddit": "ok"} and out["input"]["live_reddit"] is True
     assert len(runner.argvs) == 2 and "reddit.com/search/" in runner.argvs[1][3]
+    assert out["meta"]["capabilities"]["reddit"] == {"ego_connection": "ok", "live_search": "ok", "archive_read": "not_tested"}
     assert item["raw"] == {"ego_browser": "ok", "live": {"query": "python", "posts": 1}}
     assert "1 page load" in item["text"]
     assert [(a["backend"], a["outcome"]) for a in out["meta"]["attempts"]] == [("ego-browser", "ok")] * 2
@@ -363,6 +371,7 @@ def test_live_reddit_loads_one_search_page_after_the_local_probe(rsrc, environ):
 @pytest.mark.parametrize("page, code_", [
     (reddit_page(search_page=False, page_text="You've been blocked by network security."), "blocked"),
     (reddit_page(search_page=False, title="Too Many Requests", page_text="whoa there, pardner!"), "rate_limited"),
+    (reddit_page(title="Reddit - Prove your humanity"), "blocked"),
     (reddit_page(search_page=False, title="reddit"), "upstream_error"),   # markup rsrc cannot read
     (reddit_page(), "upstream_error"),                                     # a search page with no results
 ])
@@ -370,12 +379,14 @@ def test_live_reddit_fails_like_a_search_would(rsrc, environ, page, code_):
     code, out = rsrc(["reddit", "--live-reddit"], environ=environ, runner=FakeRunner(REDDIT_OK, page))
     assert code == 1 and out["meta"]["sources"] == {"reddit": code_}
     assert out["meta"]["attempts"][-1]["outcome"] == code_
+    assert out["meta"]["capabilities"]["reddit"]["live_search"] == code_
 
 
 def test_live_reddit_is_skipped_when_ego_does_not_answer(rsrc, environ):
     runner = FakeRunner(proc.Timeout("slow"))
     code, out = rsrc(["reddit", "--live-reddit"], environ=environ, runner=runner)
     assert out["meta"]["sources"] == {"reddit": "timeout"} and len(runner.argvs) == 1
+    assert out["meta"]["capabilities"]["reddit"] == {"ego_connection": "timeout", "live_search": "not_tested", "archive_read": "not_tested"}
 
 
 # hn

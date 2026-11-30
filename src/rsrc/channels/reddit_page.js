@@ -43,7 +43,8 @@ function threadReady(comment) {
     document.querySelector("h1")?.innerText.trim().toLowerCase() === "page not found";
 }
 
-function previewReady(markers) {
+function previewReady(markers, challengeTitle) {
+  if (document.title.trim().toLowerCase() === challengeTitle) return true;
   const status = performance.getEntriesByType("navigation")[0]?.responseStatus;
   if ([401, 403, 429].includes(status) || document.querySelector("guard-community-modal")) return true;
   const post = document.querySelector("shreddit-post");
@@ -208,7 +209,7 @@ async function loadBatch(task) {
   // it. Probe the current document without waiting for navigation or animation frames.
   const probe = `(() => {
     if (location.href === "about:blank") return null;
-    if (!(${previewReady})(${JSON.stringify(markers)})) return { waiting: true };
+    if (!(${previewReady})(${JSON.stringify(markers)}, ${JSON.stringify(INPUT.challenge_title)})) return { waiting: true };
     const state = (${pageState})();
     if (![401, 403, 429].includes(state.status)) Object.assign(state, (${readThread})(${JSON.stringify(INPUT.attrs)}));
     return state;
@@ -240,7 +241,7 @@ async function loadBatch(task) {
         }
         if (state && !state.waiting) {
           const text = (state.title + "\n" + state.page_text).toLowerCase();
-          const wall = [401, 403, 429].includes(state.status) || state.login_wall || state.community_gate ||
+          const wall = state.title.trim().toLowerCase() === INPUT.challenge_title || [401, 403, 429].includes(state.status) || state.login_wall || state.community_gate ||
             (!state.post && markers.some(marker => text.includes(marker)));
           row = { page: state };
           if (wall) { stopped = true; signalStop(); }

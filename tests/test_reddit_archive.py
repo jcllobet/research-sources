@@ -231,7 +231,20 @@ def test_zero_comment_thread_is_a_real_post_only_result(run):
 def test_check_confirms_archive_read_when_ego_is_absent(run):
     code, out, urls = run(["check", "reddit"], (200, POST), (200, TREE))
     assert code == 0 and urls == [POST_API, TREE_API] and out["meta"]["sources"] == {"reddit": "ok"}
+    assert out["meta"]["capabilities"]["reddit"] == {"ego_connection": "config", "archive_read": "ok", "live_search": "not_tested"}
     assert out["items"][0]["text"] == "Thread reads work through the Arctic Shift archive. Reddit search requires Ego Lite."
+
+
+def test_compact_thread_preserves_citations_and_archive_notes(run):
+    argv = ["reddit", "read", "1641krf", "--comments", "2", "--backend", "arctic-shift"]
+    code, full, urls = run(argv, (200, POST), (200, TREE))
+    compact_code, compact, compact_urls = run(["--compact", *argv], (200, POST), (200, TREE))
+    assert code == compact_code == 0 and urls == compact_urls
+    assert len(compact["items"]) > 1 and all(i["url"] for i in compact["items"])
+    assert len(json.dumps(compact)) < len(json.dumps(full))
+    for item in full["items"]:
+        item.pop("raw")
+    assert compact == full
 
 
 def test_check_live_requires_ego(run):

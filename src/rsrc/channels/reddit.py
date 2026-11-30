@@ -54,6 +54,7 @@ POST_ATTRS = ("id", "permalink", "post-title", "author", "created-timestamp", "s
 COMMENT_ATTRS = ("thingid", "parentid", "postid", "author", "created", "score", "depth", "permalink",
                  "collapsed", "is-mod-distinguished")
 
+CHALLENGE_TITLE = "reddit - prove your humanity"
 RATE_MARKERS = ("whoa there, pardner", "too many requests")
 NOT_FOUND_MARKERS = ("page not found", "nobody on reddit goes by that name")
 
@@ -171,7 +172,7 @@ def with_comments(ctx, input_, posts, meta, count):
     stop = None
     if urls:
         batch, problem, attempt = _load(ctx, {
-            "action": "batch", "urls": urls, "block_markers": checks.BLOCK_MARKERS,
+            "action": "batch", "urls": urls, "block_markers": checks.BLOCK_MARKERS, "challenge_title": CHALLENGE_TITLE,
             "rate_markers": RATE_MARKERS, "attrs": {"post": POST_ATTRS, "comment": COMMENT_ATTRS, "preview": True},
         })
         if problem:
@@ -220,11 +221,17 @@ def with_comments(ctx, input_, posts, meta, count):
     return env.envelope(CHANNEL, "search", input_, BACKEND, items, meta=meta, error=stop)
 
 
+def verification_failure(page):
+    if (page.get("title") or "").strip().casefold() == CHALLENGE_TITLE:
+        return "blocked", "Reddit requires human verification. Stop automated requests and open Reddit in Ego Lite."
+    return None
+
+
 def access_failure(page):
     if page.get("status") in (401, 403, 429):
         status = page["status"]
         return "rate_limited" if status == 429 else "blocked", f"Reddit returned HTTP {status} at {page['url']}"
-    return None
+    return verification_failure(page)
 
 
 def best_comments(page, post_id):
@@ -474,6 +481,10 @@ def _load(ctx, input_: dict) -> tuple[dict | None, tuple[str, str] | None, dict]
         except ValueError:
             page = None
     if result.code == 0 and isinstance(page, dict):
+        if failure := verification_failure(page):
+            if page.get("status") == 429:
+                failure = "rate_limited", "Reddit rate-limited the session (HTTP 429); stop and retry later"
+            return None, failure, env.attempt(BACKEND, failure[0], page.get("loads"), ms)
         _render(page)
     if result.code != 0 or not isinstance(page, dict):
         tail = output_tail(result, MARKER)

@@ -145,7 +145,7 @@ async function batchReplay(responses, delays, clock = Date, attrs = {}) {
   const urls = pages.map((_, i) => String(i));
   let result;
   await runInNewContext(`(async () => { ${source} })()`, {
-    INPUT: { action: "batch", urls, attrs, block_markers: ["log in to continue"], rate_markers: [] },
+    INPUT: { action: "batch", urls, attrs, challenge_title: "reddit - prove your humanity", block_markers: ["log in to continue"], rate_markers: [] },
     taskSpace: async () => task, Date: clock, setTimeout,
     console: { log: line => { result = JSON.parse(line.slice("RSRC_REDDIT ".length)); } },
   });
@@ -162,7 +162,7 @@ test("parallel pages retain their request slot when the last thread finishes fir
 });
 
 for (const wall of [{ status: 429 }, { status: 403 }, { login_wall: true },
-                    { page_text: "Log in to continue" }]) {
+                    { title: "Reddit - Prove your humanity" }, { page_text: "Log in to continue" }]) {
   test("a stop keeps only completed groups and closes the whole space: " + JSON.stringify(wall), async () => {
     const { result } = await batchReplay([wall, fixture, fixture], [5, 25, 0]);
     assert.equal(result.loads, 3);
