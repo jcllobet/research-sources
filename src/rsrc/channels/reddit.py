@@ -22,7 +22,6 @@ from shutil import which
 from urllib.parse import urlencode, urljoin, urlsplit, quote
 
 from rsrc import checks, proc
-from rsrc.chrome_window import add_profile_option, open_window
 from rsrc.html_markdown import to_markdown
 from rsrc import envelope as env
 from rsrc.channels import reddit_archive
@@ -75,11 +74,6 @@ def register(subparsers) -> None:
                                    description="Uses Ego Lite for search and live reads, or Arctic Shift for archived reads.")
     actions = parser.add_subparsers(dest="action", metavar="ACTION", required=True)
 
-    window = actions.add_parser("open", help="open Reddit in a normal Chrome window on macOS")
-    window.add_argument("query", nargs="?", help="optional Reddit search query (default: open Home)")
-    add_profile_option(window)
-    window.set_defaults(run=run_open)
-
     search = actions.add_parser("search", help="search posts")
     search.add_argument("query")
     search.add_argument("--subreddit", help="search one subreddit (name without r/)")
@@ -100,11 +94,6 @@ def register(subparsers) -> None:
 
 
 # --- runs ------------------------------------------------------------------------
-
-def run_open(args, ctx):
-    url = BASE + ("/search/?" + urlencode({"q": args.query}) if args.query else "/")
-    return open_window(CHANNEL, args, ctx.environ, url)
-
 
 def run_search(args, ctx) -> dict:
     comment_threads = getattr(args, "with_comments", None)

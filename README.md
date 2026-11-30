@@ -45,21 +45,6 @@ codex plugin marketplace add SamuelZ12/research-sources && codex plugin add rese
 
 Otherwise, copy the `skills/research-sources` folder into the folder your agent loads skills from. Then ask something like "What is Hacker News saying about Claude Code this month?"
 
-## Open X or Reddit in your Chrome profile (macOS)
-
-From a checkout of this fork, run `uv tool install --force --editable .` to use its CLI and point your agent at this checkout’s `skills/research-sources` folder. The upstream PyPI install is not required.
-
-```sh
-rsrc x open                          # X Home in Default
-export RSRC_CHROME_PROFILE='Profile 1'
-rsrc reddit open 'local speech recognition'
-rsrc x open 'speech recognition' --profile Default  # override for one command
-```
-
-Both commands use `--profile` first, then the exported `RSRC_CHROME_PROFILE`, then `Default`. To find the right value, visit `chrome://version` **in the profile you want** and use the last directory in **Profile Path** (for example, `Profile 1`), not your email address or the full path. Set the variable in the environment that starts your agent, or pass the flag directly. No `.env` file is needed.
-
-These commands open a normal Chrome window. Chrome handles sign-in; `rsrc` does not read cookies, inspect the page, or verify login. They do not require a debugging port or change the `search` or `read` backends.
-
 ## Sources
 
 | Source | Commands | Extra setup |

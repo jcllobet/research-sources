@@ -12,12 +12,10 @@ import argparse
 import re
 import shlex
 import shutil
-from urllib.parse import urlencode
 from contextlib import nullcontext
 import time
 from datetime import date
 
-from rsrc.chrome_window import add_profile_option, open_window
 from rsrc import checks, chrome
 from rsrc import envelope as env
 from rsrc.channels.x import browser, connection, fx, search, timeline
@@ -42,7 +40,7 @@ def register(subparsers) -> None:
     parser = subparsers.add_parser("x", help="X posts: search, read, thread, replies, timeline (no login by default)",
                                    description="X: search and read posts, threads, replies and timelines.")
     commands = parser.add_subparsers(dest="x_command", required=True, metavar="ACTION")
-    runners = {"open": run_open, "connect": run_connect, "search": run_search, "read": run_read, "thread": run_thread,
+    runners = {"connect": run_connect, "search": run_search, "read": run_read, "thread": run_thread,
                "replies": run_replies, "timeline": run_timeline}
     for name, sub in add_commands(commands).items():
         sub.set_defaults(run=runners[name], action=name)
@@ -67,9 +65,6 @@ def iso_date(value):
 def add_commands(commands) -> dict[str, argparse.ArgumentParser]:
     """Add the actions to a subparsers object; return {action name: its parser}."""
     parsers = {}
-    parsers["open"] = p = commands.add_parser("open", help="open X in a normal Chrome profile window on macOS; does not fetch results")
-    p.add_argument("query", nargs="?", help="optional X search query (default: open Home)")
-    add_profile_option(p)
     parsers["connect"] = p = commands.add_parser("connect", help="connect X search and timeline to Google Chrome")
     p.add_argument("--cdp", metavar="ENDPOINT", help="connect to an existing loopback Chrome debugging endpoint")
     parsers["search"] = p = commands.add_parser(
@@ -114,11 +109,6 @@ def add_commands(commands) -> dict[str, argparse.ArgumentParser]:
 
 
 # --- runs ----------------------------------------------------------------------
-
-def run_open(args, ctx):
-    url = "https://x.com/home" if not args.query else "https://x.com/search?" + urlencode({"q": args.query})
-    return open_window(CHANNEL, args, ctx.environ, url)
-
 
 def run_connect(args, ctx):
     try:

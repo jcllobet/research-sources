@@ -1,7 +1,5 @@
 # Reddit
 
-`rsrc reddit open [QUERY]` opens Reddit Home or a search in the same normal Chrome profile as `rsrc x open` (`--profile`, then `$RSRC_CHROME_PROFILE`, then `Default`). It does not need Ego Lite, read the page, or change the `reddit search` or `reddit read` backend.
-
 `reddit` loads real reddit.com pages in a background tab of your own Ego Lite browser. Ego Lite must be running. The commands act as the Reddit account signed in to Ego Lite when there is one, so keep volume low: per question, at most 3 searches and 5 thread reads.
 
 Cite thread or comment URLs from `items` only. A comment's `url` is its permalink.
