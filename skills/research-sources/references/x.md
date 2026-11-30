@@ -1,5 +1,7 @@
 # X
 
+On macOS, `rsrc x open [QUERY]` opens X Home or a search in a normal Google Chrome window using `--profile`, then `$RSRC_CHROME_PROFILE`, then `Default` (first set wins). This command opens a page for the user; it does not extract results, check login status, or change the `x search` backend. No debugging connection or Apple Events JavaScript is needed.
+
 `x read`, `x thread`, `x replies` and `x timeline` work without a login. `x search` needs the user's own X session while FxTwitter's public search is down.
 
 X posts identify their source as `fxtwitter`, `x-graphql`, `x-browser`, `x-chrome` or `syndication`. Signed-in results expand links when X provides a destination. Syndication reads expose only likes, and they cut long posts short: then `raw.text_truncated` is true and `meta.notes` says so. Say so when you quote one, or rerun later for the full text. When both public sources confirm a missing post, the read returns `not_found`. An ID dated more than a day in the future returns `not_found` without a request.
