@@ -81,6 +81,10 @@ Each command starts with `rsrc`, and `--help` lists its flags. On a Mac with Hom
 
 Every command prints one JSON object with the same fields on stdout, on success and on failure. Exit `0` means at least one item, and `66` means none. Exit `2` means bad arguments or setup. Exit `1` means a runtime failure with a code such as `rate_limited`, `blocked` or `not_found`. The [output reference](docs/output.md) has the full shape and every error code.
 
+Use `rsrc --compact reddit read POST_ID` for a smaller response. Put `--compact` before the channel. It omits raw records, not citations, error details, or partial results. Leave it off when you need media or source-specific fields.
+
+For X and Reddit, `rsrc --compact check x reddit` reports individual operations in `meta.capabilities`. `ok` means that operation passed this check; `not_tested` is not a failure. `--live-reddit` adds one real search. `--live-x` tests public access, never signed-in search. To use Ego for an actual X search, select `--backend x-browser` or export `RSRC_X_SEARCH=x-browser` in the environment that starts the agent.
+
 ## How it compares
 
 - **Want a finished brief?** Use [last30days](https://github.com/mvanhorn/last30days-skill). It searches many sites, scores the results and writes the report.

@@ -71,19 +71,47 @@ def run(args, ctx) -> dict:
               "hn": lambda attempts: probe_hn(ctx, attempts),
               "youtube": lambda attempts: probe_youtube(ctx, attempts)}
     items, sources, attempts, failures = [], {}, [], []
+    capabilities = {}
     for name in names:
+        probe_attempts = []
         try:
-            text, raw = probes[name](attempts)
+            text, raw = probes[name](probe_attempts)
         except _Failed as failure:
             sources[name] = failure.code
             failures.append(env.error(failure.code, f"{name}: {failure.message}"))
             text, raw = failure.message, failure.raw
         else:
             sources[name] = "ok"
+        capabilities[name] = probe_capabilities(name, raw or {}, probe_attempts, sources[name])
+        attempts.extend(probe_attempts)
         items.append(env.item(id=name, source=name, text=text, raw=raw))
     error = failures[0] if len(failures) == len(names) else None
-    return env.envelope(CHANNEL, "check", input_, None, items,
-                        meta={"attempts": attempts, "sources": sources}, error=error)
+    result = env.envelope(CHANNEL, "check", input_, None, items,
+                          meta={"attempts": attempts, "sources": sources}, error=error)
+    result["meta"]["capabilities"] = capabilities
+    return result
+
+
+def probe_capabilities(name, raw, attempts, outcome):
+    """Report evidence from this invocation only. Configured credentials never prove a signed-in search."""
+    if name == "x":
+        live = raw.get("live") or {}
+        reachable = raw.get("x_chrome", {}).get("reachable")
+        return {
+            "chrome_connection": {True: "ok", False: "config", None: "not_tested"}[reachable],
+            "public_read": "ok" if live.get("post") else outcome if attempts else "not_tested",
+            "public_search": live.get("search", "not_tested"),
+            "signed_in_search": "not_tested",
+        }
+    if name == "reddit":
+        return {
+            "ego_connection": attempts[0]["outcome"] if attempts else "not_tested",
+            "archive_read": outcome if any(a["backend"] == reddit_archive.BACKEND for a in attempts) else "not_tested",
+            "live_search": outcome if raw.get("live") else "not_tested",
+        }
+    operation = {"hn": "front_page", "appstore": "catalog_search", "youtube": "video_metadata",
+                 "linkedin": "public_post", "instagram": "post_and_media_links"}[name]
+    return {operation: outcome}
 
 
 # --- x ---------------------------------------------------------------------------

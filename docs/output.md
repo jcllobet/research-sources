@@ -1,6 +1,8 @@
 # Output reference
 
-Every command prints exactly one JSON object on stdout, on success and on failure. There is no other output format.
+Every command prints exactly one JSON object on stdout, on success and on failure. The default item shape is shown below. `rsrc --compact CHANNEL …` omits each item's `raw` field. It keeps all normalized fields, including the source and permalink. Truncated X text keeps `text_truncated: true`; transcript items keep available `transcript.source`, `status`, and `truncated` fields. The envelope, notes, warnings, failures and exit codes do not change. Use full output when inspecting media or backend-specific details.
+
+`check` adds `meta.capabilities`, keyed by channel and operation. Each value is `ok`, `not_tested`, or a failure code. A local Ego connection and an archive read are separate from Reddit live search. `x.signed_in_search` stays `not_tested` even when credentials are configured: this check never sends them. The map describes only this invocation and makes no additional requests.
 
 ```jsonc
 {

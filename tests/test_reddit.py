@@ -193,6 +193,20 @@ def test_search_usage_errors_make_no_call(rsrc, argv):
 
 # read
 
+@pytest.mark.parametrize("argv", [["search", "example"], ["search", "example", "--with-comments"], ["read", "1xootop"]])
+def test_verification_title_stops_after_one_load(rsrc, argv):
+    fake = FakeEgo(printed(page(title="Reddit - Prove your humanity", search_page=True)))
+    code, out = rsrc(argv, fake)
+    assert code == 1 and out["error"]["code"] == "blocked"
+    assert "verification" in out["error"]["message"] and not out["items"]
+    assert len(fake.calls) == 1
+
+
+def test_verification_phrase_in_post_content_is_not_a_challenge(rsrc):
+    code, out = rsrc(["search", "example"], FakeEgo(printed({**SEARCH, "page_text": "Reddit - Prove your humanity"})))
+    assert code == 0 and out["items"]
+
+
 def test_read_returns_post_then_comments(rsrc):
     fake = FakeEgo(printed(THREAD))
     code, out = rsrc(["read", "https://www.reddit.com/r/claude/comments/1xootop/i_thought/"], fake)

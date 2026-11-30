@@ -9,6 +9,8 @@ description: Use for direct reads or searches web search misses on X/Twitter, Li
 
 Run `rsrc …`. If `rsrc` is not on PATH, ask the user to install it (`uv tool install research-sources`). `rsrc <channel> [<action>] --help` lists every flag. A `usage` error with `invalid choice` on a command from this file means an old install: run `uv tool upgrade research-sources`.
 
+Use `rsrc --compact CHANNEL …` when you only need text and citations. It keeps errors, warnings and partial results. Use the default (full) output when the channel instructions require `raw`, such as for media. For setup checks, inspect `meta.capabilities`; do not infer working signed-in search from a local browser connection or a public read.
+
 ## Pick the channel
 
 Before your first command on a channel, read that channel's file. The files are in `references/`, next to this file. Each one says what the commands return, what they leave out, and the request limits that protect the user's accounts.

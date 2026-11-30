@@ -15,6 +15,17 @@ def item(**fields) -> dict:
     return {key: fields.get(key) for key in ITEM_KEYS}
 
 
+def compact_item(item: dict) -> dict:
+    fields = {k: v for k, v in item.items() if k != "raw"}
+    raw = item.get("raw")
+    if isinstance(raw, dict):
+        if raw.get("text_truncated"):
+            fields["text_truncated"] = True
+        if isinstance(transcript := raw.get("transcript"), dict):
+            fields["transcript"] = {k: transcript[k] for k in ("source", "status", "truncated") if k in transcript}
+    return fields
+
+
 def error(code, message) -> dict:
     if code not in ERROR_CODES:
         raise ValueError(f"unknown error code: {code!r}")
